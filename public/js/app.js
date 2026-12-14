@@ -396,3 +396,45 @@ document.querySelectorAll('.panel-toggle').forEach((btn) => {
   L.DomEvent.disableClickPropagation(btn);
   panel.addEventListener('transitionend', (e) => { if (e.propertyName === 'width') map.invalidateSize(); });
 });
+
+// ---------------------------------------------------------------- help guide
+(() => {
+  const dlg = $('help');
+  const hide = $('help-hide');
+  const KEY = 'help-hide-at-start';
+  let hidden = false;
+  try { hidden = localStorage.getItem(KEY) === '1'; } catch { /* private mode */ }
+  hide.checked = hidden;
+  hide.addEventListener('change', () => { try { localStorage.setItem(KEY, hide.checked ? '1' : '0'); } catch { /* ignore */ } });
+
+  const open = () => { if (!dlg.open) dlg.showModal(); };
+  $('help-open').addEventListener('click', open);
+  dlg.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
+  // click on the dimmed backdrop closes it
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '?' && !dlg.open && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { e.preventDefault(); open(); }
+  });
+
+  // table of contents: scroll within the dialog and highlight the section in view
+  const content = dlg.querySelector('.help-content');
+  const links = [...dlg.querySelectorAll('.help-toc a')];
+  links.forEach((a) => a.addEventListener('click', (e) => {
+    e.preventDefault();
+    const t = dlg.querySelector(a.getAttribute('href'));
+    content.scrollTo({ top: t.offsetTop - content.offsetTop, behavior: 'smooth' });
+  }));
+  const mark = () => {
+    let cur = links[0];
+    for (const a of links) {
+      const t = dlg.querySelector(a.getAttribute('href'));
+      if (t.offsetTop - content.offsetTop - 40 <= content.scrollTop) cur = a;
+    }
+    if (content.scrollTop + content.clientHeight >= content.scrollHeight - 4) cur = links[links.length - 1];
+    links.forEach((a) => a.classList.toggle('active', a === cur));
+  };
+  content.addEventListener('scroll', mark, { passive: true });
+  dlg.addEventListener('close', () => { content.scrollTop = 0; });
+
+  if (!hidden) { open(); mark(); }
+})();

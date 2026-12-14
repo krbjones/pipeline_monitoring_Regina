@@ -184,3 +184,51 @@ label.row input, .slider-row input { accent-color: var(--brand); }
 /* partner logo (source is 110x39 px; shown at its native height to stay sharp) */
 .logo.calian img { height: 39px; }
 @media (max-width: 1100px) { #status { display: none; } }
+
+/* help button + guide dialog */
+.help-btn { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 6px; border-radius: 16px;
+  border-color: var(--teal-100); color: var(--teal-600); font-weight: 600; background: var(--panel); }
+.help-btn span { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--brand); color: #fff; font-size: 12px; font-weight: 700; }
+.help-btn:hover { background: var(--teal-50); }
+#help { width: min(860px, calc(100vw - 32px)); max-height: min(720px, calc(100vh - 48px)); padding: 0; border: 0;
+  border-radius: 10px; border-top: 4px solid var(--brand); color: var(--text); background: var(--panel);
+  box-shadow: 0 12px 40px rgba(12,45,54,.35); flex-direction: column; overflow: hidden; }
+#help[open] { display: flex; animation: help-in .18s ease-out; }
+#help::backdrop { background: rgba(12,45,54,.45); }
+@keyframes help-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.help-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px;
+  border-bottom: 1px solid var(--line); }
+.help-head h2 { margin: 0; font-size: 18px; color: var(--brand-navy); }
+.help-close { width: 32px; height: 32px; padding: 0; border-radius: 50%; font-size: 22px; line-height: 1;
+  background: transparent; border-color: transparent; color: var(--muted); }
+.help-close:hover { background: var(--teal-50); border-color: var(--teal-100); }
+.help-body { display: flex; min-height: 0; flex: 1; }
+.help-toc { flex: none; width: 180px; padding: 16px 0; border-right: 1px solid var(--line); background: var(--bg);
+  display: flex; flex-direction: column; overflow-y: auto; }
+.help-toc a { padding: 6px 18px; color: var(--teal-500); text-decoration: none; border-left: 3px solid transparent; }
+.help-toc a:hover { background: var(--teal-50); color: var(--teal-600); }
+.help-toc a.active { border-left-color: var(--brand); color: var(--teal-600); font-weight: 600; background: var(--panel); }
+.help-content { flex: 1; overflow-y: auto; padding: 6px 24px 20px; font-size: 13.5px; line-height: 1.55; scroll-behavior: smooth; }
+.help-content .lead { font-size: 14.5px; margin: 14px 0 4px; }
+.help-content section { padding-top: 6px; }
+.help-content h3 { margin: 16px 0 6px; font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--teal-500); }
+.help-content ul, .help-content ol { margin: 6px 0; padding-left: 20px; }
+.help-content li { margin: 4px 0; }
+.help-content ul.key { list-style: none; padding-left: 4px; }
+.help-content .key li { display: flex; align-items: center; gap: 8px; }
+.help-content .sw { flex: none; width: 16px; height: 12px; border: 2px solid var(--c);
+  background: color-mix(in srgb, var(--c) 40%, transparent); border-radius: 2px; }
+.help-content .ln { flex: none; width: 34px; height: 4px; border-radius: 2px; background: var(--c); }
+.help-content .dash { flex: none; width: 34px; height: 6px; }
+.help-content .dash line { stroke: var(--text); stroke-width: 3; }
+.help-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+.help-content kbd { padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px;
+  background: var(--bg); font: 12px ui-monospace, monospace; }
+.help-foot { display: flex; align-items: center; justify-content: space-between; padding: 10px 20px;
+  border-top: 1px solid var(--line); background: var(--bg); }
+.help-foot label { margin: 0; color: var(--muted); }
+.help-foot input { accent-color: var(--brand); }
+button.primary { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; padding: 6px 18px; }
+button.primary:hover { background: var(--teal-400); border-color: var(--teal-400); color: #fff; }
+@media (max-width: 700px) { .help-toc { display: none; } .help-cols { grid-template-columns: 1fr; } }

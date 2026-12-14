@@ -21,6 +21,8 @@
   </div>
   <div class="spacer"></div>
   <div id="status" class="muted">Loading data…</div>
+  <button id="help-open" class="help-btn" aria-haspopup="dialog" aria-controls="help" title="How to use this dashboard (?)">
+    <span aria-hidden="true">?</span> Help</button>
   <div class="divider"></div>
   <a class="logo calian" href="https://www.calian.com" target="_blank" rel="noopener">
     <img src="img/calian-logo.png" alt="Calian – Confidence. Engineered.">
@@ -105,6 +107,132 @@
   </aside>
 </div>
 <div id="tooltip" hidden></div>
+
+<dialog id="help" aria-labelledby="help-title">
+  <header class="help-head">
+    <h2 id="help-title">How to use this dashboard</h2>
+    <button class="help-close" type="button" data-close aria-label="Close help">×</button>
+  </header>
+  <div class="help-body">
+    <nav class="help-toc" aria-label="Help sections">
+      <a href="#h-start">Quick start</a>
+      <a href="#h-imagery">Base map &amp; air photos</a>
+      <a href="#h-buildings">Buildings</a>
+      <a href="#h-pipelines">Pipelines</a>
+      <a href="#h-counts">Distance &amp; counts</a>
+      <a href="#h-map">Map tips</a>
+      <a href="#h-notes">Data &amp; limitations</a>
+    </nav>
+    <div class="help-content">
+      <p class="lead">This dashboard shows how buildings changed between the <b>2016</b> and <b>2024</b> City of Regina
+        air photos within <b>1 km</b> of licensed pipelines, and how many changed buildings sit at each distance from a pipeline.</p>
+
+      <section id="h-start">
+        <h3>Quick start</h3>
+        <ol>
+          <li>Zoom into an area of interest. Coloured outlines are buildings, coloured lines are pipelines.</li>
+          <li>Drag the <b>Distance to pipeline</b> slider on the right (or click <b>0–50</b>, <b>0–100</b> …) to focus on buildings close to a pipeline.
+            The map and every count update immediately.</li>
+          <li>Click any building or pipeline for its details.</li>
+          <li>Turn on <b>Swipe compare</b> on the left to check a change against the 2016 and 2024 photos.</li>
+        </ol>
+      </section>
+
+      <section id="h-imagery">
+        <h3>Base map &amp; air photos</h3>
+        <ul>
+          <li><b>Base map</b> switches between OpenStreetMap (<i>Standard</i>) and Esri <i>Satellite</i>.</li>
+          <li><b>2016 / 2024 air photo</b> turn on the City's 7.5 cm imagery. Photos only draw from about zoom level 13
+            and come straight from the City server, so each tile can take a second or two.</li>
+          <li><b>Swipe compare</b> turns both years on and splits the map: <b>2016 on the left, 2024 on the right</b>.
+            Drag the divider handle to move the split.</li>
+        </ul>
+      </section>
+
+      <section id="h-buildings">
+        <h3>Buildings</h3>
+        <p>Buildings were detected automatically in both years and matched to each other. Each one is coloured by its change class,
+          and each class can be switched on or off:</p>
+        <ul class="key">
+          <li><span class="sw" style="--c:var(--c-new)"></span><b>New</b> – in 2024, not in 2016</li>
+          <li><span class="sw" style="--c:var(--c-removed)"></span><b>Removed</b> – in 2016, not in 2024</li>
+          <li><span class="sw" style="--c:var(--c-modified)"></span><b>Modified</b> – present in both, footprint changed (e.g. an addition)</li>
+          <li><span class="sw" style="--c:var(--c-unchanged)"></span><b>Unchanged</b> – same in both years</li>
+        </ul>
+        <ul>
+          <li><b>Reliable only</b> (on by default) hides buildings under 40 m² and buildings where one of the years had no usable imagery.
+            These are the most likely to be false detections.</li>
+          <li><b>Visual review</b>: the 188 new and removed buildings within 100 m of a pipeline were checked by eye against both photos.
+            The outline style shows the result – solid and thicker for <i>Confirmed real</i>, dotted for <i>Unsure</i>,
+            dashed for <i>False detection</i>. Untick <i>False detection</i> to hide the ones ruled out.</li>
+          <li><b>Building opacity</b> fades the building fills so the photo underneath shows through.</li>
+        </ul>
+      </section>
+
+      <section id="h-pipelines">
+        <h3>Pipelines</h3>
+        <p>Pipelines come from Saskatchewan pipeline licence data. Colour shows the <b>substance</b>, line style shows the <b>segment status</b>:</p>
+        <div class="help-cols">
+          <ul class="key">
+            <li><span class="ln" style="--c:var(--p-gas)"></span>Natural gas</li>
+            <li><span class="ln" style="--c:var(--p-oil)"></span>Crude oil</li>
+            <li><span class="ln" style="--c:var(--p-liquid)"></span>HVP / LVP products, misc. liquids</li>
+            <li><span class="ln" style="--c:var(--p-unk)"></span>Substance not recorded</li>
+          </ul>
+          <ul class="key">
+            <li><svg class="dash" viewBox="0 0 34 6"><line x1="0" y1="3" x2="34" y2="3"/></svg>Operating</li>
+            <li><svg class="dash" viewBox="0 0 34 6"><line x1="0" y1="3" x2="34" y2="3" stroke-dasharray="10 6"/></svg>Under construction</li>
+            <li><svg class="dash" viewBox="0 0 34 6"><line x1="0" y1="3" x2="34" y2="3" stroke-dasharray="7 6"/></svg>Discontinued</li>
+            <li><svg class="dash" viewBox="0 0 34 6"><line x1="0" y1="3" x2="34" y2="3" stroke-dasharray="1 6"/></svg>Abandoned</li>
+          </ul>
+        </div>
+        <ul>
+          <li>Switching a substance or status off <b>removes it from the distance calculation too</b>. For example, untick everything
+            except <i>Natural gas</i> to count buildings by their distance to the nearest gas line only.</li>
+          <li><b>1 km study corridor</b> shows the outline of the area that was analysed.</li>
+        </ul>
+      </section>
+
+      <section id="h-counts">
+        <h3>Distance &amp; counts (right panel)</h3>
+        <ul>
+          <li><b>Distance to pipeline</b>: drag either end of the slider to set a minimum and maximum distance (10 m steps),
+            or use the quick buttons. Only buildings in that range are drawn on the map.</li>
+          <li><b>Buildings in range</b> gives the total and the count for each change class, honouring every filter on the left.</li>
+          <li><b>Count by distance band</b> breaks the same buildings into bands (0–50 m, 50–100 m, then every 100 m to 1 km).
+            Hover a bar for exact numbers; click a bar or a table row to select just that band. Shaded rows are outside the selected range.</li>
+        </ul>
+      </section>
+
+      <section id="h-map">
+        <h3>Map tips</h3>
+        <ul>
+          <li><b>Click a building</b> for its class, area, overlap between years, nearest pipeline and distance, review verdict and coordinates.</li>
+          <li><b>Click a pipeline</b> for its substance, status, owner, licence number, segment and construction date.</li>
+          <li>The <b>‹ ›</b> tabs at the edges of the map hide or show the side panels to give the map more room. The choice is remembered.</li>
+          <li>Press <kbd>?</kbd> to open this guide and <kbd>Esc</kbd> to close it.</li>
+        </ul>
+      </section>
+
+      <section id="h-notes">
+        <h3>Data &amp; limitations</h3>
+        <ul>
+          <li>Building outlines are produced by a machine-learning model, not surveyed. Shapes are approximate and some detections are
+            wrong, especially small structures, sheds, vehicles and areas under trees or shadow. Use the photos to confirm.</li>
+          <li>Distances are measured from the building outline to the nearest <i>shown</i> pipeline, using the licensed pipeline
+            locations, which may differ from the pipe's true position in the ground.</li>
+          <li>This is a screening tool. It is not a substitute for line locates, field inspection or engineering assessment.</li>
+          <li>Sources: City of Regina 2016 and 2024 air photos (opengis.regina.ca); Saskatchewan pipeline licence data;
+            base maps © OpenStreetMap contributors and Esri.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+  <footer class="help-foot">
+    <label class="row"><input type="checkbox" id="help-hide"> Don't show this at start</label>
+    <button type="button" class="primary" data-close>Got it</button>
+  </footer>
+</dialog>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
