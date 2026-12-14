@@ -70,7 +70,7 @@ button { font: inherit; color: var(--text); background: var(--panel-2); border: 
   border-radius: 5px; padding: 4px 9px; cursor: pointer; }
 button:hover { border-color: var(--accent); }
 .seg { display: flex; }
-.seg button { flex: 1; border-radius: 0; color: var(--muted); }
+.seg button { flex: 1; border-radius: 0; color: var(--muted); padding-left: 4px; padding-right: 4px; white-space: nowrap; }
 .seg button:first-child { border-radius: 5px 0 0 5px; }
 .seg button:last-child { border-radius: 0 5px 5px 0; }
 .seg button.active { background: var(--teal-50); color: var(--teal-600); border-color: var(--accent); font-weight: 600; }

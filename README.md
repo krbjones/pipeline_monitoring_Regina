@@ -3,7 +3,7 @@
 Leaflet dashboard of building change between the 2016 and 2024 City of Regina air photos, within
 1 km of the pipelines in `regina_pipelines.geojson`.
 
-- Base maps: OpenStreetMap standard, Esri satellite.
+- Base maps: OpenStreetMap standard, Esri Light Gray Canvas, Esri Topographic, Esri satellite. None needs an API key.
 - Built-in help guide (Help button in the header, or press `?`). It opens on first visit, and users can turn that off. The text is in the `<dialog id="help">` block in `public/index.html`.
 - City of Regina 2016 and 2024 air photos (7.5 cm), each with its own toggle.
   - These load live from the City's public WMS (`opengis.regina.ca/arcgis/services/Imagery/...`).
