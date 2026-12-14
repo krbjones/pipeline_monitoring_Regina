@@ -5,6 +5,8 @@ Run from anywhere (python dashboard/build_data.py). It reads:
     output/corridor_1km.geojson                               1 km corridor outline
     output/buildings_corridor/building_changes_clean.geojson  changes from corridor_report.py
     output/buildings_corridor/pipeline_review/review_list.csv visual review verdicts (pipeline_review.py)
+    sar/out/s1_dates.csv                                      Sentinel-1 step dates (sar/s1_dating.py), optional
+    sar/out/photo_check/scored.csv                            SAR dates checked against air photos, optional
 and writes dashboard/public/data/:
     buildings.geojson  one polygon per building; short property names (see meta.json "fields")
     pipelines.geojson  pipeline segments with their licence attributes
@@ -81,6 +83,25 @@ def review_verdicts(feats, geoms):
             out[i] = (r["id"], r["verdict"], r["note"])
     return out
 
+SAR_LAST = "2024-10-31"   # steps after the 2024 air photo were all wrong in the photo check: dropped
+
+def sar_dates():
+    """Per-building Sentinel-1 step (new: brightening, removed: darkening) from sar/s1_dating.py.
+    Kept only when flagged and dated on or before SAR_LAST."""
+    path = ROOT / "sar" / "out" / "s1_dates.csv"
+    if not path.exists():
+        return {}, {}
+    out = {}
+    for r in csv.DictReader(open(path, encoding="utf-8")):
+        if r["status"] in ("N", "R") and r["flagged"] == "1" and r["date_hi"] <= SAR_LAST:
+            out[int(r["id"])] = (r["date_lo"], r["date_hi"], float(r["t"]), int(r["track"]))
+    checks = {}
+    pc = ROOT / "sar" / "out" / "photo_check" / "scored.csv"
+    if pc.exists():
+        for r in csv.DictReader(open(pc, encoding="utf-8")):
+            checks[int(r["id"])] = (r["result"], r["photo_bracket"])
+    return out, checks
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     print("pipelines")
@@ -109,6 +130,7 @@ def main():
     feats = load(BC / "building_changes_clean.geojson")["features"]
     geoms = [T(to_utm, shape(f["geometry"])) for f in feats]
     verdicts = review_verdicts(feats, geoms)
+    sar, checks = sar_dates()
     out, summary = [], {}
     for i, (f, g) in enumerate(zip(feats, geoms)):
         p = f["properties"]
@@ -121,6 +143,10 @@ def main():
                  "ov": p["overlap"], "iou": p["iou"], "pm": p["pipeline_m"], "pid": p["pipeline_id"], "d": d}
         if i in verdicts:
             props["rid"], props["v"], props["n"] = verdicts[i]
+        if i in sar:
+            props["sl"], props["sh"], props["st"], props["sp"] = sar[i]
+        if i in checks:
+            props["pc"], props["pb"] = checks[i]
         simp = g.simplify(SIMPLIFY_M, preserve_topology=True)
         out.append({"type": "Feature", "properties": props, "geometry": rnd(T(to_ll, simp))})
         k = p["status"]; summary[k] = summary.get(k, 0) + 1
@@ -134,11 +160,15 @@ def main():
         "statuses": [{"key": k, "label": l, "source": s} for s, (k, l) in STATUSES.items()],
         "counts": summary,
         "reviewed": len(verdicts),
+        "sar": {"dated": len(sar), "last": SAR_LAST, "checked": len(checks),
+                "source": "Sentinel-1 RTC (Microsoft Planetary Computer, processed by Catalyst), paths 5, 56, 107"},
         "max_distance_m": MAX_M,
         "fields": {"s": "change class N/R/M/U", "a": "area m2", "r": "reliable (both years imaged, >= 40 m2)",
                    "ov": "overlap with other year", "iou": "IoU with other year", "pm": "distance to nearest pipeline m",
                    "pid": "nearest pipeline OBJECTID", "d": "distance m to nearest pipeline per group (-1 = > max)",
-                   "rid": "review sheet number", "v": "visual review verdict", "n": "review note"},
+                   "rid": "review sheet number", "v": "visual review verdict", "n": "review note",
+                   "sl": "SAR step: last date before", "sh": "SAR step: first date after", "st": "SAR step t statistic",
+                   "sp": "Sentinel-1 relative orbit", "pc": "photo check of SAR date", "pb": "photo bracket (years)"},
     }
     write("meta.json", meta)
     print(json.dumps(summary), f"reviewed={len(verdicts)}", f"groups={len(groups)}")

@@ -60,6 +60,21 @@
         <input type="range" id="opacity" min="0" max="100" step="5" value="80"></label>
     </section>
 
+    <section id="sar-section">
+      <h3>Sentinel-1 change dating</h3>
+      <div class="seg" id="colorby">
+        <button data-c="class" class="active">Colour by class</button>
+        <button data-c="sar">Colour by SAR year</button>
+      </div>
+      <div id="sar-legend" class="sar-legend" hidden></div>
+      <label class="row"><input type="checkbox" id="sar-only"> Only buildings with a SAR date <span class="count" id="sar-count"></span></label>
+      <div class="sar-years">Changed between
+        <select id="sar-y0" aria-label="From year"></select> and
+        <select id="sar-y1" aria-label="To year"></select></div>
+      <p class="hint">Year the building's radar signal changed: new buildings brightened, removed ones darkened (Sentinel-1, 10 m, every 12 days).
+        About 4 in 5 dates matched the City's 2018, 2020 and 2023 photos. Click a building for its date.</p>
+    </section>
+
     <section>
       <h3>Pipelines by substance</h3>
       <div id="substances"></div>
@@ -120,6 +135,7 @@
       <a href="#h-start">Quick start</a>
       <a href="#h-imagery">Base map &amp; air photos</a>
       <a href="#h-buildings">Buildings</a>
+      <a href="#h-sar">Change dating (SAR)</a>
       <a href="#h-pipelines">Pipelines</a>
       <a href="#h-counts">Distance &amp; counts</a>
       <a href="#h-map">Map tips</a>
@@ -171,6 +187,23 @@
         </ul>
       </section>
 
+      <section id="h-sar">
+        <h3>Change dating with Sentinel-1 radar</h3>
+        <p>The air photos show that a building is new <i>somewhere</i> between 2016 and 2024. Sentinel-1 radar images the corridor
+          every 12 days through cloud and darkness, so it can show <b>when</b> the change happened.</p>
+        <ul>
+          <li>A new building makes the radar return <b>brighter</b>, and a demolished one makes it <b>darker</b>. The date shown is the
+            12-day interval in which that step appeared (snow-free months only).</li>
+          <li><b>Colour by SAR year</b> recolours buildings from light teal (2016) to dark teal (2024). Grey buildings have no SAR date.</li>
+          <li><b>Only buildings with a SAR date</b>, with the <b>Changed between</b> years, filters the map and every count to changes in those years.
+            For example, choose 2020 to 2024 to see recent construction near each pipeline.</li>
+          <li>About <b>half of new buildings</b> get a date: most houses and nearly all large buildings, but few sheds or garages, which are too small for 10 m radar.</li>
+          <li>Checked blind against the City's 2018, 2020 and 2023 photos, <b>about 4 in 5 dates matched</b>. The misses were mostly a later change
+            at a building that was already there, such as a neighbour building or a new garage.</li>
+          <li>Coverage is thinner for 2022–2024 (one satellite fewer), so changes in those years are more often undated.</li>
+        </ul>
+      </section>
+
       <section id="h-pipelines">
         <h3>Pipelines</h3>
         <p>Pipelines come from Saskatchewan pipeline licence data. Colour shows the <b>substance</b>, line style shows the <b>segment status</b>:</p>
@@ -209,7 +242,7 @@
       <section id="h-map">
         <h3>Map tips</h3>
         <ul>
-          <li><b>Click a building</b> for its class, area, overlap between years, nearest pipeline and distance, review verdict and coordinates.</li>
+          <li><b>Click a building</b> for its class, area, overlap between years, nearest pipeline and distance, review verdict, Sentinel-1 change date and coordinates.</li>
           <li><b>Click a pipeline</b> for its substance, status, owner, licence number, segment and construction date.</li>
           <li>The <b>‹ ›</b> tabs at the edges of the map hide or show the side panels to give the map more room. The choice is remembered.</li>
           <li>Press <kbd>?</kbd> to open this guide and <kbd>Esc</kbd> to close it.</li>

@@ -15,6 +15,12 @@ Leaflet dashboard of building change between the 2016 and 2024 City of Regina ai
   - Visual-review filter for the 188 new and removed buildings within 100 m of a pipeline: confirmed real, unsure, false detection.
   - Opacity slider.
   - Click a building for its attributes.
+- Sentinel-1 change dating (from `../sar`):
+  - New buildings that brightened, and removed buildings that darkened, in Sentinel-1 radar are dated to the 12-day revisit when the change appeared.
+  - Source: Planetary Computer Sentinel-1 RTC, 10 m, processed by Catalyst; tracks 5, 56 and 107, 2015–2026.
+  - "Colour by SAR year" switches the building colours to a year ramp (2016–2024). "Only buildings with a SAR date" and the year pickers filter the map and the counts.
+  - Steps after the 2024 photo are dropped: all six in the photo check were wrong.
+  - A blind check against the City's 2018, 2020 and 2023 photos matched 39 of 48 dates (81 %); see `../sar/PLAN.md`.
 - Pipelines coloured by substance (natural gas, crude oil, liquid products, not recorded) and dashed by segment status. Click a pipeline for its licence attributes.
 - Distance panel:
   - A two-handle 0–1,000 m slider filters the map live and updates the counts per class.
@@ -45,7 +51,7 @@ node server.js            # http://127.0.0.1:8765, no password
 
 ## Refresh the data
 
-Run this after re-running `corridor_report.py` or `pipeline_review.py` in the parent project:
+Run this after re-running `corridor_report.py`, `pipeline_review.py` or `sar/s1_dating.py` in the parent project:
 
 ```
 python dashboard/build_data.py

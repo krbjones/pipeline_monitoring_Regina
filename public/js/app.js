@@ -30,7 +30,13 @@ const state = {
   verdictOn: { real: true, unsure: true, false: true, none: true },
   reliable: true, opacity: 0.8, dmin: 0, dmax: 1000,
   subOn: {}, statusOn: {}, swipeX: 0.5, swipe: false,
+  colorBy: 'class', sarOnly: false, sarY0: 2016, sarY1: 2024,
 };
+// Sentinel-1 step year (first acquisition after the change), one teal step per year, light -> dark
+const SAR_YEARS = [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024];
+const SAR_RAMP = ['#C8E3DF', '#A6D3CD', '#84C3BB', '#5FB4A9', '#3A9E90', '#2E8578', '#286C61', '#22534A', '#1B3B35'];
+const sarYear = (b) => (b.p.sh ? +b.p.sh.slice(0, 4) : null);
+const fmtDate = (s) => new Date(`${s}T00:00:00`).toLocaleDateString('en-CA', { day: 'numeric', month: 'short', year: 'numeric' });
 let meta, buildings = [], pipeFeatures = [], pipeById = {}, groupOn = [];
 
 // ---------------------------------------------------------------- map
@@ -120,8 +126,16 @@ const bRenderer = L.canvas({ pane: 'bldgPane', padding: 0.3, tolerance: 2 });
 const bGroup = L.layerGroup().addTo(map);
 
 function bStyle(b) {
-  const c = CLS[b.p.s].color;
   const v = VERDICTS.find((x) => x.key === (b.p.v || 'none'));
+  if (state.colorBy === 'sar') {
+    const y = sarYear(b);
+    if (y === null) return { renderer: bRenderer, color: '#A6A6A6', weight: 0.8, dashArray: v.dash, opacity: state.opacity * 0.6,
+      fillColor: '#D9D9D9', fillOpacity: state.opacity * 0.2 };
+    const c = SAR_RAMP[y - SAR_YEARS[0]];
+    return { renderer: bRenderer, color: c, weight: Math.max(v.weight, 1.5), dashArray: v.dash, opacity: state.opacity,
+      fillColor: c, fillOpacity: state.opacity * 0.75 };
+  }
+  const c = CLS[b.p.s].color;
   return { renderer: bRenderer, color: c, weight: v.weight, dashArray: v.dash, opacity: state.opacity,
     fillColor: c, fillOpacity: state.opacity * 0.45 };
 }
@@ -133,6 +147,10 @@ function distanceOf(b) {
   return m;
 }
 function passesAttr(b) {
+  if (state.sarOnly) {
+    const y = sarYear(b);
+    if (y === null || y < state.sarY0 || y > state.sarY1) return false;
+  }
   return (!state.reliable || b.p.r === 1) && state.verdictOn[b.p.v || 'none'];
 }
 function inRange(dist) {
@@ -152,7 +170,19 @@ function popupHtml(b) {
     <dt>Nearest shown pipeline</dt><dd>${dist}</dd>
     <dt>Nearest pipeline</dt><dd>${pipe ? `${esc(pipe.PIPELINENAME || pipe.LICENCENUMBER)} (${esc(pipe.SUBSTANCE || 'substance not recorded')}, ${esc(pipe.SEGMENTSTATUS)}) – ${p.pm} m` : '–'}</dd>
     <dt>Visual review</dt><dd>${esc(v)}</dd>
+    <dt>Sentinel-1 change</dt><dd>${sarText(p)}</dd>${p.pc ? `
+    <dt>Photo check of date</dt><dd>${esc(PC_TEXT[p.pc] || p.pc)}${p.pb ? ` (photos bracket ${esc(p.pb)})` : ''}</dd>` : ''}
     <dt>Location</dt><dd>${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}</dd></dl></div>`;
+}
+const PC_TEXT = { consistent: 'Matches the City photos', 'SAR too late': 'SAR date later than the photos show',
+  'SAR too early': 'SAR date earlier than the photos show', 'existed in 2016': 'Building already in the 2016 photo',
+  'not a building': 'Not a building in the photos' };
+function sarText(p) {
+  if (p.sh) {
+    const dir = p.s === 'R' ? 'Darkened' : 'Brightened';
+    return `${dir} between ${fmtDate(p.sl)} and ${fmtDate(p.sh)} <span class="muted">(path ${p.sp}, t = ${p.st})</span>`;
+  }
+  return p.s === 'N' || p.s === 'R' ? 'No clear change detected' : '<span class="muted">Not dated (only new and removed buildings)</span>';
 }
 function esc(s) { return String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])); }
 
@@ -325,6 +355,29 @@ function buildControls() {
     state.opacity = $('opacity').value / 100; $('opacity-out').textContent = `${$('opacity').value}%`;
     restyleBuildings();
   });
+
+  // Sentinel-1 dating
+  const opts = SAR_YEARS.map((y) => `<option value="${y}">${y}</option>`).join('');
+  $('sar-y0').innerHTML = opts; $('sar-y1').innerHTML = opts;
+  $('sar-y0').value = state.sarY0; $('sar-y1').value = state.sarY1;
+  $('sar-count').textContent = fmt(buildings.filter((b) => sarYear(b) !== null).length);
+  $('sar-legend').innerHTML = SAR_YEARS.map((y, i) => `<span title="${y}"><i style="background:${SAR_RAMP[i]}"></i>${i % 2 ? '' : `'${String(y).slice(2)}`}</span>`).join('')
+    + '<span class="none" title="No SAR date"><i></i>none</span>';
+  document.querySelectorAll('#colorby button').forEach((btn) => btn.addEventListener('click', () => {
+    state.colorBy = btn.dataset.c;
+    document.querySelectorAll('#colorby button').forEach((x) => x.classList.toggle('active', x === btn));
+    $('sar-legend').hidden = state.colorBy !== 'sar';
+    restyleBuildings();
+  }));
+  $('sar-only').addEventListener('change', () => { state.sarOnly = $('sar-only').checked; renderStats(); scheduleMap(); });
+  const onYears = (e) => {
+    let y0 = +$('sar-y0').value, y1 = +$('sar-y1').value;
+    if (y0 > y1) { if (e.target.id === 'sar-y0') y1 = y0; else y0 = y1; }
+    $('sar-y0').value = state.sarY0 = y0; $('sar-y1').value = state.sarY1 = y1;
+    $('sar-only').checked = state.sarOnly = true;   // choosing years implies the SAR filter
+    renderStats(); scheduleMap();
+  };
+  $('sar-y0').addEventListener('change', onYears); $('sar-y1').addEventListener('change', onYears);
 
   // pipelines: substances share colours where they are minor liquid products (see legend)
   const segs = {};
