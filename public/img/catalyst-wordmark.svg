@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 470 64" role="img" aria-label="CATALYST – Earth data, simplified.">
+  <!-- Interim wordmark redrawn from the CATALYST logo (stroke ~12 % of letter height, wide tracking);
+       replace with the official file (img/catalyst-logo.png). -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="4">
+    <path d="M37 10 A16.5 16.5 0 1 0 37 33" stroke="#0C2D36"/>
+    <path d="M77 39 L93 5 L109 39 M86 39 H108" stroke="#33AF9E"/>
+    <path d="M139 6 H165 M152 6 V39" stroke="#0C2D36"/>
+    <path d="M194 39 L210 5 L226 39 M203 39 H225" stroke="#33AF9E"/>
+    <path d="M261 5 V38 H281" stroke="#0C2D36"/>
+    <path d="M306 6 L319 22 L332 6 M319 22 V39" stroke="#0C2D36"/>
+    <path d="M384 10 C378 4 361 3 361 13 C361 24 387 19 387 30 C387 41 368 41 361 34" stroke="#0C2D36"/>
+    <path d="M413 6 H439 M426 6 V39" stroke="#0C2D36"/>
+  </g>
+  <text x="232" y="60" text-anchor="middle" fill="#1a1a1a" font-family="'Century Gothic','Avenir Next','Futura','Segoe UI',sans-serif"
+        font-weight="300" font-size="10" letter-spacing="7">EARTH DATA, SIMPLIFIED.</text>
+</svg>

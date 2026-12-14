@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regina Pipeline Corridor – Building Change 2016–2024</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header id="topbar">
+  <a class="logo" href="https://catalyst.earth" target="_blank" rel="noopener">
+    <!-- official logo if present (img/catalyst-logo.png), else the interim SVG wordmark -->
+    <img src="img/catalyst-logo.png" alt="CATALYST – Earth data, simplified." onerror="this.onerror=null;this.src='img/catalyst-wordmark.svg'">
+  </a>
+  <div class="divider"></div>
+  <div class="brand">
+    <span>Regina Pipeline Corridor</span>
+    <small>Building change 2016 → 2024 within 1 km of pipelines</small>
+  </div>
+  <div class="spacer"></div>
+  <div id="status" class="muted">Loading data…</div>
+  <div class="divider"></div>
+  <a class="logo calian" href="https://www.calian.com" target="_blank" rel="noopener">
+    <img src="img/calian-logo.png" alt="Calian – Confidence. Engineered.">
+  </a>
+</header>
+
+<div id="app">
+  <aside id="layers" class="panel">
+    <section>
+      <h3>Base map</h3>
+      <div class="seg" id="basemaps">
+        <button data-base="osm" class="active">Standard</button>
+        <button data-base="light">Light</button>
+        <button data-base="esri">Satellite</button>
+      </div>
+    </section>
+
+    <section>
+      <h3>City of Regina air photos (WMS)</h3>
+      <label class="row"><input type="checkbox" id="img2016"> 2016 air photo <span class="muted small">7.5 cm</span></label>
+      <label class="row"><input type="checkbox" id="img2024"> 2024 air photo <span class="muted small">7.5 cm</span></label>
+      <label class="row"><input type="checkbox" id="swipe"> <b>Swipe compare</b></label>
+      <p class="hint">Photos load from opengis.regina.ca and appear from about zoom 13. Swipe shows 2016 on the left and 2024 on the right; drag the divider.</p>
+    </section>
+
+    <section>
+      <h3>Buildings by change class</h3>
+      <div id="classes"></div>
+      <label class="row" title="Both years imaged at the building and area at least 40 m²">
+        <input type="checkbox" id="reliable" checked> Reliable only <span class="muted small">(≥ 40 m², both years imaged)</span></label>
+      <h4>Visual review <span class="muted small">(188 new/removed within 100 m)</span></h4>
+      <div id="verdicts"></div>
+      <label class="slider-row">Building opacity <output id="opacity-out">80%</output>
+        <input type="range" id="opacity" min="0" max="100" step="5" value="80"></label>
+    </section>
+
+    <section>
+      <h3>Pipelines by substance</h3>
+      <div id="substances"></div>
+      <h4>Segment status</h4>
+      <div id="statuses"></div>
+      <label class="row"><input type="checkbox" id="corridor" checked> 1 km study corridor</label>
+      <p class="hint">Distances in the counts panel are to the nearest <em>shown</em> pipeline. Source: Saskatchewan pipeline licence data.</p>
+    </section>
+  </aside>
+
+  <main id="map-wrap">
+    <div id="map"></div>
+    <button class="panel-toggle left" data-panel="layers" aria-controls="layers" aria-expanded="true" title="Hide layers panel">‹</button>
+    <button class="panel-toggle right" data-panel="stats" aria-controls="stats" aria-expanded="true" title="Hide counts panel">›</button>
+    <div id="swipe-bar" hidden>
+      <div class="swipe-handle" title="Drag to compare 2016 and 2024"><span>2016</span><b>⟷</b><span>2024</span></div>
+    </div>
+  </main>
+
+  <aside id="stats" class="panel">
+    <section>
+      <h3>Distance to pipeline</h3>
+      <div class="dual" id="dual">
+        <input type="range" id="dmin" min="0" max="1000" step="10" value="0" aria-label="Minimum distance">
+        <input type="range" id="dmax" min="0" max="1000" step="10" value="1000" aria-label="Maximum distance">
+      </div>
+      <div class="dual-labels"><span id="dmin-out">0 m</span><span id="dmax-out">1,000 m</span></div>
+      <div class="quick" id="quick">
+        <button data-r="0,50">0–50</button><button data-r="0,100">0–100</button><button data-r="0,250">0–250</button>
+        <button data-r="0,500">0–500</button><button data-r="0,1000">All</button>
+      </div>
+    </section>
+
+    <section>
+      <h3>Buildings in range</h3>
+      <div id="totals" class="totals"></div>
+    </section>
+
+    <section>
+      <h3>Count by distance band</h3>
+      <div id="bands-chart" class="bands-chart" role="img" aria-label="Stacked bars of building counts per distance band"></div>
+      <table id="bands-table" class="bands">
+        <thead></thead><tbody></tbody>
+      </table>
+      <p class="hint">Click a band to select it. Shaded rows are outside the selected range.</p>
+    </section>
+  </aside>
+</div>
+<div id="tooltip" hidden></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="js/app.js"></script>
+</body>
+</html>

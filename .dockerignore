@@ -1,0 +1,7 @@
+.git/
+.claude/
+node_modules/
+.env
+*.log
+build_data.py
+README.md

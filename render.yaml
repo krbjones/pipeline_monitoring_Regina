@@ -1,0 +1,16 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+# New > Blueprint > pick this repo. No API credentials are needed: the data ships in public/data
+# and the air photos come from the City of Regina's public WMS.
+services:
+  - type: web
+    name: regina-corridor-dashboard
+    runtime: docker
+    plan: free            # free sleeps after 15 min idle (~1 min cold start); "starter" ($7/mo) stays on
+    branch: main
+    autoDeploy: true
+    healthCheckPath: /healthz
+    envVars:
+      - key: APP_USER
+        value: regina
+      - key: APP_PASSWORD
+        generateValue: true  # random password; view or change it under Environment in the Render dashboard
