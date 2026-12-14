@@ -14,7 +14,7 @@ Leaflet dashboard of building change between the 2016 and 2024 City of Regina ai
   - "Reliable only" filter: both years imaged and at least 40 m².
   - Visual-review filter for the 188 new and removed buildings within 100 m of a pipeline: confirmed real, unsure, false detection.
   - Opacity slider.
-  - Click a building for its attributes.
+  - Click a building for before/after air-photo thumbnails (live from the City WMS) and its attributes. SAR-dated buildings get the photo years either side of the radar date (from 2014, 2016, 2018, 2020, 2023, 2024) and a backscatter chart with the step shaded; the chart data, `public/data/sar_series.json`, loads on the first popup.
 - Sentinel-1 change dating (from `../sar`):
   - New buildings that brightened, and removed buildings that darkened, in Sentinel-1 radar are dated to the 12-day revisit when the change appeared.
   - Source: Planetary Computer Sentinel-1 RTC, 10 m, processed by Catalyst; tracks 5, 56 and 107, 2015–2026.

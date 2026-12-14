@@ -7,6 +7,7 @@ Run from anywhere (python dashboard/build_data.py). It reads:
     output/buildings_corridor/pipeline_review/review_list.csv visual review verdicts (pipeline_review.py)
     sar/out/s1_dates.csv                                      Sentinel-1 step dates (sar/s1_dating.py), optional
     sar/out/photo_check/scored.csv                            SAR dates checked against air photos, optional
+    sar/out/ts_p{5,56,107}.npz                                per-building Sentinel-1 series (sar/s1_timeseries.py), optional
 and writes dashboard/public/data/:
     buildings.geojson  one polygon per building; short property names (see meta.json "fields")
     pipelines.geojson  pipeline segments with their licence attributes
@@ -102,6 +103,26 @@ def sar_dates():
             checks[int(r["id"])] = (r["result"], r["photo_bracket"])
     return out, checks
 
+def sar_series(feats, sar):
+    """Radar series for SAR-dated buildings, as plotted in the popup: mean of VV and VH in dB,
+    May-Oct only, minus each date's median over reliable unchanged buildings (as in sar/s1_dating.py)."""
+    import numpy as np
+    S = np.array([STATUS_CODE[f["properties"]["status"]] for f in feats])
+    R = np.array([bool(f["properties"]["reliable"]) for f in feats])
+    out = {"dates": {}, "b": {}}
+    for tr in sorted({v[3] for v in sar.values()}):
+        z = np.load(ROOT / "sar" / "out" / f"ts_p{tr}.npz")
+        dates = [str(d) for d in z["dates"]]
+        keep = np.array([5 <= int(d[5:7]) <= 10 for d in dates])
+        with np.errstate(divide="ignore", invalid="ignore"):
+            db = 0.5 * (10 * np.log10(z["vv"][keep]) + 10 * np.log10(z["vh"][keep]))
+        db = db - np.nanmedian(np.where((S == "U") & R, db, np.nan), axis=1, keepdims=True)
+        out["dates"][tr] = [d for d, k in zip(dates, keep) if k]
+        for i, v in sar.items():
+            if v[3] == tr:
+                out["b"][i] = [tr, [None if not np.isfinite(x) else round(float(x), 1) for x in db[:, i]]]
+    return out
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     print("pipelines")
@@ -151,6 +172,8 @@ def main():
         out.append({"type": "Feature", "properties": props, "geometry": rnd(T(to_ll, simp))})
         k = p["status"]; summary[k] = summary.get(k, 0) + 1
     write("buildings.geojson", {"type": "FeatureCollection", "features": out})
+    if sar:
+        write("sar_series.json", sar_series(feats, sar))
 
     meta = {
         "generated": date.today().isoformat(),

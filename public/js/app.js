@@ -163,7 +163,10 @@ function popupHtml(b) {
   const v = p.v ? `${VERDICTS.find((x) => x.key === p.v).label}${p.n ? ` – ${p.n}` : ''} (sheet #${p.rid})` : 'Not reviewed';
   const dist = Number.isFinite(b.dist) ? `${fmt(b.dist)} m` : 'no shown pipeline within 1.5 km';
   const ll = b.layer.getBounds().getCenter();
-  return `<div class="pop"><h4><span class="sw" style="border-color:${c.color};background:${c.color}66"></span>${c.label} building</h4><dl>
+  return `<div class="pop"><h4><span class="sw" style="border-color:${c.color};background:${c.color}66"></span>${c.label} building</h4>
+    ${thumbsHtml(b)}
+    ${p.sh ? `<div class="sar-chart" data-bid="${b.i}">${b.chart || '<div class="muted small">Loading radar series…</div>'}</div>` : ''}
+    <dl>
     <dt>Area</dt><dd>${fmt(p.a)} m²</dd>
     <dt>Reliable</dt><dd>${p.r ? 'Yes' : 'No – one year lacks imagery or < 40 m²'}</dd>
     <dt>Overlap / IoU</dt><dd>${p.ov} / ${p.iou}</dd>
@@ -171,9 +174,89 @@ function popupHtml(b) {
     <dt>Nearest pipeline</dt><dd>${pipe ? `${esc(pipe.PIPELINENAME || pipe.LICENCENUMBER)} (${esc(pipe.SUBSTANCE || 'substance not recorded')}, ${esc(pipe.SEGMENTSTATUS)}) – ${p.pm} m` : '–'}</dd>
     <dt>Visual review</dt><dd>${esc(v)}</dd>
     <dt>Sentinel-1 change</dt><dd>${sarText(p)}</dd>${p.pc ? `
-    <dt>Photo check of date</dt><dd>${esc(PC_TEXT[p.pc] || p.pc)}${p.pb ? ` (photos bracket ${esc(p.pb)})` : ''}</dd>` : ''}
+    <dt>Photo check of date</dt><dd>${esc(PC_TEXT[p.pc] || p.pc)}${p.pb ? ` (photos: ${p.pb.startsWith('2015-') ? `under way in 2016, built by ${esc(p.pb.slice(5))}` : `empty in ${esc(p.pb.slice(0, 4))}, built by ${esc(p.pb.slice(5))}`})` : ''}</dd>` : ''}
     <dt>Location</dt><dd>${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}</dd></dl></div>`;
 }
+// ---------------------------------------------------------------- popup: before/after photos + radar step chart
+const PHOTO_YEARS = [2014, 2016, 2018, 2020, 2023, 2024];   // City air photos on opengis.regina.ca
+function photoPair(b) {
+  const y = sarYear(b);
+  if (y === null) return [2016, 2024];
+  const before = PHOTO_YEARS.filter((x) => x < y), after = PHOTO_YEARS.filter((x) => x > y);
+  return [before.length ? before[before.length - 1] : PHOTO_YEARS[0], after.length ? after[0] : 2024];
+}
+function rings(ll) { return Array.isArray(ll[0]) ? ll.flatMap(rings) : [ll]; }
+function thumbsHtml(b) {
+  const PX = 400;   // requested size; shown at half for sharpness on high-DPI screens
+  const bounds = b.layer.getBounds();
+  const pr = (ll) => L.CRS.EPSG3857.project(ll);
+  const sw = pr(bounds.getSouthWest()), ne = pr(bounds.getNorthEast());
+  const cx = (sw.x + ne.x) / 2, cy = (sw.y + ne.y) / 2;
+  // square window: building plus margin, at least ~60 m on the ground (3857 metres are stretched by 1/cos(lat))
+  const k = 1 / Math.cos(bounds.getCenter().lat * Math.PI / 180);
+  const half = Math.max((ne.x - sw.x) / 2, (ne.y - sw.y) / 2, 30 * k) + 18 * k;
+  const bbox = [cx - half, cy - half, cx + half, cy + half];
+  const toPx = (ll) => { const q = pr(ll); return `${((q.x - bbox[0]) / (2 * half) * PX).toFixed(1)},${((bbox[3] - q.y) / (2 * half) * PX).toFixed(1)}`; };
+  const outline = rings(b.layer.getLatLngs()).map((r) => `<polygon points="${r.map(toPx).join(' ')}"/>`).join('');
+  const [y0, y1] = photoPair(b);
+  const dated = sarYear(b) !== null;
+  const fig = (y, label) => `<figure class="thumb">
+      <div class="img"><img alt="${y} air photo" loading="lazy"
+        src="${WMS(y)}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=0&STYLES=&CRS=EPSG:3857&BBOX=${bbox.map((v) => v.toFixed(1)).join(',')}&WIDTH=${PX}&HEIGHT=${PX}&FORMAT=image/jpeg">
+        <svg viewBox="0 0 ${PX} ${PX}" aria-hidden="true">${outline}</svg></div>
+      <figcaption><b>${label}</b> ${y} air photo</figcaption></figure>`;
+  return `<div class="thumbs">${fig(y0, 'Before')}${fig(y1, 'After')}</div>
+    <div class="muted small thumbs-note">${dated ? `Photos either side of the radar date (${sarYear(b)})` : 'First and last photo of the study period'}</div>`;
+}
+
+let sarSeries = null;
+async function loadSeries() {
+  if (!sarSeries) sarSeries = getJSON('data/sar_series.json');
+  return sarSeries;
+}
+function sarChart(b, ser) {
+  const rec = ser.b[b.i];
+  if (!rec) return '<div class="muted small">No radar series for this building.</div>';
+  const [tr, vals] = rec;
+  const pts = ser.dates[tr].map((d, i) => [new Date(`${d}T00:00:00`).getTime(), vals[i], d]).filter((q) => q[1] !== null);
+  const W = 400, H = 110, m = { l: 30, r: 8, t: 8, b: 18 };
+  const t0 = pts[0][0], t1 = pts[pts.length - 1][0];
+  const ys = pts.map((q) => q[1]).sort((a, c) => a - c);
+  const lo = Math.floor(ys[Math.floor(ys.length * 0.02)] - 0.5), hi = Math.ceil(ys[Math.ceil(ys.length * 0.98) - 1] + 0.5);
+  const X = (t) => m.l + (t - t0) / (t1 - t0) * (W - m.l - m.r);
+  const Y = (v) => m.t + (hi - Math.min(hi, Math.max(lo, v))) / (hi - lo) * (H - m.t - m.b);
+  const sl = new Date(`${b.p.sl}T00:00:00`).getTime(), sh = new Date(`${b.p.sh}T00:00:00`).getTime();
+  const before = pts.filter((q) => q[0] <= sl), after = pts.filter((q) => q[0] >= sh);
+  const mean = (a) => a.reduce((s, q) => s + q[1], 0) / a.length;
+  const lvl = (a, x0, x1) => a.length ? `<line class="lvl" x1="${X(x0)}" x2="${X(x1)}" y1="${Y(mean(a))}" y2="${Y(mean(a))}"/>` : '';
+  const yearTicks = [];
+  for (let y = new Date(t0).getFullYear() + 1; y <= new Date(t1).getFullYear(); y++) {
+    const x = X(new Date(`${y}-01-01T00:00:00`).getTime());
+    yearTicks.push(`<line class="grid" x1="${x}" x2="${x}" y1="${m.t}" y2="${H - m.b}"/>`
+      + (y % 2 === 0 ? `<text x="${x}" y="${H - 5}" text-anchor="middle">${y}</text>` : ''));
+  }
+  const yTicks = [lo, 0, hi].filter((v, i, a) => a.indexOf(v) === i)
+    .map((v) => `<text x="${m.l - 4}" y="${Y(v) + 3}" text-anchor="end">${v > 0 ? '+' : ''}${v}</text>`).join('');
+  const dots = pts.map((q) => `<circle cx="${X(q[0]).toFixed(1)}" cy="${Y(q[1]).toFixed(1)}" r="2"><title>${q[2]}: ${q[1] > 0 ? '+' : ''}${q[1]} dB</title></circle>`).join('');
+  const dir = b.p.s === 'R' ? 'darkening' : 'brightening';
+  return `<div class="chart-title">Radar backscatter, path ${tr} <span class="muted">(dB vs unchanged buildings, May–Oct)</span></div>
+    <svg class="spark" viewBox="0 0 ${W} ${H}" role="img" aria-label="Sentinel-1 backscatter over time with the detected ${dir} step">
+      ${yearTicks.join('')}<line class="zero" x1="${m.l}" x2="${W - m.r}" y1="${Y(0)}" y2="${Y(0)}"/>${yTicks}
+      <rect class="step" x="${X(sl) - 2}" width="${Math.max(4, X(sh) - X(sl) + 4)}" y="${m.t}" height="${H - m.t - m.b}"/>
+      ${lvl(before, t0, sl)}${lvl(after, sh, t1)}<g class="pts">${dots}</g></svg>
+    <div class="muted small">Shaded: detected ${dir} step. Lines: average level before and after. Hover a dot for its date.</div>`;
+}
+map.on('popupopen', async (e) => {
+  const el = e.popup.getElement().querySelector('.sar-chart');
+  if (!el) return;
+  const b = buildings[+el.dataset.bid];
+  if (b.chart) return;
+  try {
+    b.chart = sarChart(b, await loadSeries());
+  } catch (err) { b.chart = `<div class="muted small">Radar series unavailable (${esc(err.message)})</div>`; }
+  if (e.popup.isOpen()) e.popup.update();   // re-renders the popup content, now including the cached chart
+});
+
 const PC_TEXT = { consistent: 'Matches the City photos', 'SAR too late': 'SAR date later than the photos show',
   'SAR too early': 'SAR date earlier than the photos show', 'existed in 2016': 'Building already in the 2016 photo',
   'not a building': 'Not a building in the photos' };
@@ -422,10 +505,10 @@ async function getJSON(url) {
     map.fitBounds(corridor.getBounds(), { padding: [10, 10] });
     $('corridor').addEventListener('change', () => { if ($('corridor').checked) corridor.addTo(map); else map.removeLayer(corridor); });
 
-    buildings = bl.features.map((f) => {
-      const b = { p: f.properties, on: false, dist: Infinity };
+    buildings = bl.features.map((f, i) => {
+      const b = { i, p: f.properties, on: false, dist: Infinity };
       b.layer = L.polygon(L.GeoJSON.coordsToLatLngs(f.geometry.coordinates, 1), bStyle(b));
-      b.layer.bindPopup(() => popupHtml(b));
+      b.layer.bindPopup(() => popupHtml(b), { maxWidth: 440, minWidth: 420, autoPanPadding: [20, 20] });
       return b;
     });
     buildControls();

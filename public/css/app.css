@@ -243,3 +243,24 @@ button.primary:hover { background: var(--teal-400); border-color: var(--teal-400
 .sar-years { display: flex; align-items: center; gap: 6px; margin: 4px 0 2px 22px; color: var(--muted); }
 .sar-years select { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 1px 2px; }
 .sar-years select:focus { outline: 2px solid var(--teal-100); border-color: var(--accent); }
+
+/* popup: before/after thumbnails and radar step chart */
+.pop .thumbs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 2px 0 2px; }
+.pop .thumb { margin: 0; }
+.pop .thumb .img { position: relative; aspect-ratio: 1; background: var(--panel-2); border-radius: 4px; overflow: hidden; }
+.pop .thumb img, .pop .thumb svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.pop .thumb svg polygon { fill: none; stroke: #ff3b3b; stroke-width: 3; stroke-linejoin: round; }
+.pop .thumb figcaption { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.pop .thumb figcaption b { color: var(--text); }
+.pop .thumbs-note { margin-bottom: 6px; }
+.pop .sar-chart { margin: 0 0 8px; padding-top: 6px; border-top: 1px solid var(--line); }
+.pop .chart-title { font-size: 11.5px; font-weight: 600; margin-bottom: 2px; }
+.pop svg.spark { width: 100%; height: auto; display: block; }
+.spark text { font-size: 10px; fill: var(--muted); }
+.spark .grid { stroke: #ececec; stroke-width: 1; }
+.spark .zero { stroke: #BFBFBF; stroke-width: 1; stroke-dasharray: 3 3; }
+.spark .step { fill: var(--brand); opacity: .28; }
+.spark .lvl { stroke: var(--teal-600); stroke-width: 2; }
+.spark .pts circle { fill: #8E8E8E; }
+.spark .pts circle:hover { fill: var(--teal-600); r: 4; }
+.leaflet-popup-content { max-height: none; }
